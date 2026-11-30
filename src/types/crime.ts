@@ -133,3 +133,27 @@ export interface OfficialMunicipalitySummaryStats {
   stateRankPosition: number | null;
   stateRankedTotalCount: number;
 }
+
+export interface CrimeDashboardFilters {
+  state: string;
+  municipalityCode: string;
+  indicatorId: string;
+  metricMode: MetricDisplayMode;
+  year: number;
+  city: string;
+  neighborhood: string;
+  period: string;
+  crimeType: string;
+}
+
+export const DEFAULT_CRIME_FILTERS: CrimeDashboardFilters = {
+  state: 'all',
+  municipalityCode: 'all',
+  indicatorId: 'homicidio-doloso',
+  metricMode: 'rate',
+  year: 2025,
+  city: 'all',
+  neighborhood: 'all',
+  period: '2025',
+  crimeType: 'all',
+};

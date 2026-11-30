@@ -742,7 +742,7 @@ export const crimeService = {
       uniqueNeighborhoods,
       periodLabel,
       lastUpdateLabel,
-      coverageScope: 'Nacional (Municípios reais via API IBGE + ocorrências simuladas)',
+      coverageScope: 'Base Oficial: 27 UFs e 5.570 municípios (MJSP/Sinesp VDE + IBGE) | Feed de ocorrências: registros simulados apenas para demonstração de UI',
     };
   },
 };

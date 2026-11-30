@@ -22,15 +22,19 @@ import {
     CartesianGrid,
 } from 'recharts';
 import { crimeService, BRAZIL_STATES } from '../services/crimeService';
-import type { MunicipalityRankingItem, MetricDisplayMode } from '../types/crime';
+import type {
+    MunicipalityRankingItem, MetricDisplayMode, CrimeDashboardFilters,
+    OfficialMunicipalitySummaryStats,
+} from '../types/crime';
 
 interface AnalyticsPageProps {
-    filters: any
+    filters: CrimeDashboardFilters;
 }
 
 export default function AnalyticsPage({ filters }: AnalyticsPageProps) {
     const [showAllLocations, setShowAllLocations] = useState(false);
     const [munRanking, setMunRanking] = useState<MunicipalityRankingItem[]>([]);
+    const [munSummary, setMunSummary] = useState<OfficialMunicipalitySummaryStats | null>(null);
     const [loadingMun, setLoadingMun] = useState(false);
 
     const indicatorId: string = filters.indicatorId || 'homicidio-doloso';
@@ -88,6 +92,25 @@ export default function AnalyticsPage({ filters }: AnalyticsPageProps) {
                 : null,
         [isStateAll, municipalityCode]
     );
+
+    const hasSelectedMunicipality =
+        !isStateAll && isMunicipalIndicator && municipalityCode !== 'all' && selectedMunMeta !== null;
+
+    useEffect(() => {
+        let active = true;
+        if (hasSelectedMunicipality) {
+            crimeService
+                .getOfficialMunicipalitySummary(municipalityCode, indicatorId, metricMode)
+                .then((res) => {
+                    if (active) setMunSummary(res);
+                });
+        } else {
+            setMunSummary(null);
+        }
+        return () => {
+            active = false;
+        };
+    }, [hasSelectedMunicipality, municipalityCode, indicatorId, metricMode]);
 
     const sameUnitBreakdown = useMemo(() => {
         if (!currentIndicator) return [];
@@ -208,11 +231,17 @@ export default function AnalyticsPage({ filters }: AnalyticsPageProps) {
                     <div className="kpi-content-col">
                         <span className="kpi-title">{currentIndicator?.label}</span>
                         <div className="kpi-number">
-                            {stateSummary.totalValue !== null
-                                ? stateSummary.totalValue.toLocaleString('pt-BR', {
-                                    maximumFractionDigits: decimals,
-                                })
-                                : 'Indisponível (null)'}
+                            {hasSelectedMunicipality
+                                ? munSummary?.value !== null && munSummary?.value !== undefined
+                                    ? munSummary.value.toLocaleString('pt-BR', {
+                                        maximumFractionDigits: decimals,
+                                    })
+                                    : 'Indisponível (null)'
+                                : stateSummary.totalValue !== null
+                                    ? stateSummary.totalValue.toLocaleString('pt-BR', {
+                                        maximumFractionDigits: decimals,
+                                    })
+                                    : 'Indisponível (null)'}
                         </div>
                         <span className="kpi-footnote">
                             {currentIndicator?.unitLabel} — {scopeTitle}
@@ -230,19 +259,30 @@ export default function AnalyticsPage({ filters }: AnalyticsPageProps) {
                         </span>
                         <div className="kpi-number">
                             {isPopRate
-                                ? stateSummary.ratePer100k !== null
-                                    ? stateSummary.ratePer100k.toLocaleString('pt-BR', {
-                                        minimumFractionDigits: 2,
-                                        maximumFractionDigits: 2,
-                                    })
-                                    : 'Indisponível (null)'
+                                ? hasSelectedMunicipality
+                                    ? munSummary?.ratePer100k !== null && munSummary?.ratePer100k !== undefined
+                                        ? munSummary.ratePer100k.toLocaleString('pt-BR', {
+                                            minimumFractionDigits: 2,
+                                            maximumFractionDigits: 2,
+                                        })
+                                        : 'Indisponível (null)'
+                                    : stateSummary.ratePer100k !== null
+                                        ? stateSummary.ratePer100k.toLocaleString('pt-BR', {
+                                            minimumFractionDigits: 2,
+                                            maximumFractionDigits: 2,
+                                        })
+                                        : 'Indisponível (null)'
                                 : 'Volume absoluto'}
                         </div>
                         <span className="kpi-footnote">
                             População IBGE ({selectedYear}):{' '}
-                            {stateSummary.population !== null
-                                ? `${stateSummary.population.toLocaleString('pt-BR')} hab.`
-                                : 'Indisponível'}
+                            {hasSelectedMunicipality
+                                ? selectedMunMeta?.population
+                                    ? `${selectedMunMeta.population.toLocaleString('pt-BR')} hab.`
+                                    : 'Indisponível'
+                                : stateSummary.population !== null
+                                    ? `${stateSummary.population.toLocaleString('pt-BR')} hab.`
+                                    : 'Indisponível'}
                         </span>
                     </div>
                 </div>
@@ -253,19 +293,29 @@ export default function AnalyticsPage({ filters }: AnalyticsPageProps) {
                     </div>
                     <div className="kpi-content-col">
                         <span className="kpi-title">
-                            {isMunicipalScope ? 'Municípios na UF' : 'Cobertura Estadual'}
+                            {hasSelectedMunicipality
+                                ? `Posição em ${stateUf}`
+                                : isMunicipalScope
+                                    ? 'Municípios na UF'
+                                    : 'Cobertura Estadual'}
                         </span>
                         <div className="kpi-number">
-                            {isMunicipalScope
-                                ? munRanking.length.toLocaleString('pt-BR')
-                                : `${stateSummary.availableStatesCount} de 27 UFs`}
+                            {hasSelectedMunicipality
+                                ? munSummary?.stateRankPosition
+                                    ? `${munSummary.stateRankPosition}º de ${munSummary.stateRankedTotalCount}`
+                                    : 'Sem ranking'
+                                : isMunicipalScope
+                                    ? munRanking.length.toLocaleString('pt-BR')
+                                    : `${stateSummary.availableStatesCount} de 27 UFs`}
                         </div>
                         <span className="kpi-footnote">
-                            {isMunicipalScope
-                                ? `Granularidade municipal ativa (${stateUf})`
-                                : isMunicipalIndicator
-                                    ? 'Indicador com detalhe municipal por UF'
-                                    : 'Indicador exclusivamente por UF'}
+                            {hasSelectedMunicipality
+                                ? `Recorte municipal oficial (${selectedMunMeta?.name})`
+                                : isMunicipalScope
+                                    ? `Granularidade municipal ativa (${stateUf})`
+                                    : isMunicipalIndicator
+                                        ? 'Indicador com detalhe municipal por UF'
+                                        : 'Indicador exclusivamente por UF'}
                         </span>
                     </div>
                 </div>

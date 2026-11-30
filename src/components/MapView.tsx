@@ -5,14 +5,14 @@ import 'leaflet/dist/leaflet.css';
 import { MapPin, Layers, Flame } from 'lucide-react';
 import HeatmapLayer from './HeatmapLayer';
 import { crimeService, BRAZIL_STATES } from '../services/crimeService';
-import type { MunicipalityRankingItem, MetricDisplayMode } from '../types/crime';
+import type { MunicipalityRankingItem, MetricDisplayMode, CrimeDashboardFilters, } from '../types/crime';
 
-let cachedBrazilStatesGeoJson: any = null;
+let cachedBrazilStatesGeoJson: GeoJSON.FeatureCollection | null = null;
 const BRAZIL_STATES_GEOJSON_URL =
   'https://raw.githubusercontent.com/codeforamerica/click_that_hood/master/public/data/brazil-states.geojson';
 
 interface MapViewProps {
-  filters: any;
+  filters: CrimeDashboardFilters;
   searchQuery?: string;
   onSelectOccurrence?: (occurrence: any) => void;
 }
@@ -40,20 +40,31 @@ export default function MapView({ filters }: MapViewProps) {
   >({});
   const [loadingPopupKey, setLoadingPopupKey] = useState<string | null>(null);
 
-  const [statesGeoJson, setStatesGeoJson] = useState<any>(cachedBrazilStatesGeoJson);
-  const [selectedPopupNode, setSelectedPopupNode] = useState<any>(null);
+  const [statesGeoJson, setStatesGeoJson] = useState<GeoJSON.FeatureCollection | null>(
+    cachedBrazilStatesGeoJson
+  );
+  const [geoJsonError, setGeoJsonError] = useState(false);
   const popupLayerRef = useRef<L.Popup | null>(null);
 
   useEffect(() => {
     if (cachedBrazilStatesGeoJson) return;
     let active = true;
     fetch(BRAZIL_STATES_GEOJSON_URL)
-      .then((res) => res.json())
-      .then((data) => {
-        cachedBrazilStatesGeoJson = data;
-        if (active) setStatesGeoJson(data);
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
       })
-      .catch((err) => console.error('Erro ao carregar malha dos estados:', err));
+      .then((data: GeoJSON.FeatureCollection) => {
+        cachedBrazilStatesGeoJson = data;
+        if (active) {
+          setStatesGeoJson(data);
+          setGeoJsonError(false);
+        }
+      })
+      .catch((err) => {
+        console.error('Erro ao carregar malha dos estados:', err);
+        if (active) setGeoJsonError(true);
+      });
     return () => {
       active = false;
     };
@@ -128,6 +139,10 @@ export default function MapView({ filters }: MapViewProps) {
       maxMetric: computedMax,
     };
   }, [indicatorId, metricMode, stateUf]);
+
+  const [selectedPopupNode, setSelectedPopupNode] = useState<(typeof stateNodes)[number] | null>(
+    null
+  );
 
   const getChoroplethFillColor = (metricValue: number | null | undefined): string => {
     if (metricValue == null || metricValue <= 0 || maxMetric <= 0) {
@@ -296,7 +311,7 @@ export default function MapView({ filters }: MapViewProps) {
               points={heatPoints}
             />
           )}
-          {mapMode !== 'heatmap' && statesGeoJson && (
+          {statesGeoJson && (
             <GeoJSON
               key={`${indicatorId}-${metricMode}-${stateUf}-${mapMode}`}
               data={statesGeoJson}
@@ -307,13 +322,15 @@ export default function MapView({ filters }: MapViewProps) {
                 const isSelected = Boolean(node?.isSelected);
 
                 return {
-                  fillColor: getChoroplethFillColor(metricVal),
+                  fillColor: mapMode === 'heatmap' ? '#1e2028' : getChoroplethFillColor(metricVal),
                   fillOpacity:
-                    metricVal === null
-                      ? 0.35
-                      : mapMode === 'satellite'
-                        ? 0.58
-                        : 0.82,
+                    mapMode === 'heatmap'
+                      ? 0.25
+                      : metricVal === null
+                        ? 0.35
+                        : mapMode === 'satellite'
+                          ? 0.58
+                          : 0.82,
                   color: isSelected ? '#ffffff' : 'rgba(255, 255, 255, 0.24)',
                   weight: isSelected ? 2.4 : 1,
                 };
@@ -490,15 +507,40 @@ export default function MapView({ filters }: MapViewProps) {
           )}
         </MapContainer>
 
-        {mapMode !== 'heatmap' && maxMetric > 0 && (
+        {geoJsonError && (
           <div
-            className="choropleth-legend"
-            title={`Escala de ${metricMode === 'rate' ? 'taxa por 100 mil hab.' : currentIndicator?.unitLabel}: 0 até ${maxMetric.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}`}
+            style={{
+              position: 'absolute',
+              top: 14,
+              right: 14,
+              zIndex: 1000,
+              backgroundColor: 'rgba(127, 29, 29, 0.92)',
+              color: '#fecaca',
+              padding: '6px 12px',
+              borderRadius: '6px',
+              fontSize: '12px',
+              border: '1px solid rgba(248, 113, 113, 0.4)',
+            }}
           >
-            <span>Menor índice</span>
-            <div className="choropleth-legend-bar" />
-            <span>Maior índice</span>
+            Malha territorial indisponível no momento (falha de rede).
           </div>
+        )}
+
+        {mapMode === 'heatmap' ? (
+          <div className="choropleth-legend">
+            <span>Densidade agregada por UF (centroide estadual — resolução Sinesp VDE)</span>
+          </div>
+        ) : (
+          maxMetric > 0 && (
+            <div
+              className="choropleth-legend"
+              title={`Escala de ${metricMode === 'rate' ? 'taxa por 100 mil hab.' : currentIndicator?.unitLabel}: 0 até ${maxMetric.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}`}
+            >
+              <span>Menor índice</span>
+              <div className="choropleth-legend-bar" />
+              <span>Maior índice</span>
+            </div>
+          )
         )}
       </div>
     </div>
