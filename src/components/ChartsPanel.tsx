@@ -2,10 +2,10 @@ import { useState, useEffect, useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { BarChart2, Layers, Database } from 'lucide-react';
 import { crimeService, BRAZIL_STATES } from '../services/crimeService';
-import type { MunicipalityRankingItem, MetricDisplayMode } from '../types/crime';
+import type { MunicipalityRankingItem, MetricDisplayMode, CrimeDashboardFilters, } from '../types/crime';
 
 interface ChartsPanelProps {
-    filters: any;
+    filters: CrimeDashboardFilters;
 }
 
 export default function ChartsPanel({ filters }: ChartsPanelProps) {
