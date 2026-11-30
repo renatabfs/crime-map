@@ -1,12 +1,11 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Table, ArrowRight } from 'lucide-react';
 import { crimeService, BRAZIL_STATES } from '../services/crimeService';
-import type { MunicipalityRankingItem, MetricDisplayMode } from '../types/crime';
+import type { MunicipalityRankingItem, MetricDisplayMode, CrimeDashboardFilters, } from '../types/crime';
 
 interface RecentOccurrencesProps {
-  filters: any;
+  filters: CrimeDashboardFilters;
   searchQuery?: string;
-  onSelectOccurrence?: (occurrence: any) => void;
   onViewAll?: () => void;
 }
 
@@ -66,7 +65,6 @@ export default function RecentOccurrences({ filters, searchQuery = '',
     const query = searchQuery.trim().toLowerCase();
     const decimals = currentIndicator?.unit === 'kg' ? 2 : 0;
 
-    // CENÁRIO B: state !== 'all' + granularity === 'state_and_municipality'
     if (isMunicipalScope) {
       const stateMeta = BRAZIL_STATES.find((s) => s.uf === stateUf);
       const rankedMun = munRows.map((item, idx) => ({
@@ -107,7 +105,6 @@ export default function RecentOccurrences({ filters, searchQuery = '',
       };
     }
 
-    // Constrói as 27 UFs separando registros válidos (ordenados) de registros null (ao final)
     const validRankedStates = crimeService.getOfficialStateRanking(
       indicatorId,
       metricMode
@@ -155,7 +152,6 @@ export default function RecentOccurrences({ filters, searchQuery = '',
 
     const all27Rows = [...validRows, ...nullRows];
 
-    // CENÁRIO C: state !== 'all' + granularity === 'state_only' (mostra somente a UF selecionada)
     if (!isStateAll) {
       const selectedUfMeta = BRAZIL_STATES.find((s) => s.uf === stateUf);
       const singleRow = all27Rows.filter((r) => r.key === stateUf);
