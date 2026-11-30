@@ -25,12 +25,12 @@ import {
 } from 'recharts';
 import 'leaflet/dist/leaflet.css';
 import { crimeService, BRAZIL_STATES } from '../services/crimeService';
-import type { MunicipalityPopulationEntry, MetricDisplayMode } from '../types/crime';
+import type { MunicipalityPopulationEntry, MetricDisplayMode, CrimeDashboardFilters, } from '../types/crime';
 import type { SearchSelection } from './Topbar';
 
 interface SearchResultsProps {
   confirmedSearch: SearchSelection;
-  filters: any;
+  filters: CrimeDashboardFilters;
   onBackHome: () => void;
 }
 
