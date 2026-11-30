@@ -167,9 +167,6 @@ function generateSimulatedCityRecords(
     const hour = String(s % 23).padStart(2, '0');
     const minute = String(s % 59).padStart(2, '0');
 
-    const latOffset = (((s % 200) - 100) / 100) * 0.022;
-    const lngOffset = ((((s >> 3) % 200) - 100) / 100) * 0.022;
-
     records.push({
       id: (seed % 900000) * 100 + i + 1,
       type: template.type,
@@ -177,20 +174,16 @@ function generateSimulatedCityRecords(
       city: cityName,
       state: stateUf.toUpperCase(),
       neighborhood,
-      location: `Área demonstrativa — ${neighborhood}, ${cityName} - ${stateUf.toUpperCase()}`,
+      location: `[Demonstração] ${neighborhood} — ${cityName}/${stateUf.toUpperCase()}`,
       description: template.desc,
-      source: 'Base Simulada de Demonstração (Município via API IBGE)',
-      coords: [
-        Number((baseCoords[0] + latOffset).toFixed(5)),
-        Number((baseCoords[1] + lngOffset).toFixed(5)),
-      ],
+      source: 'Base Simulada de Demonstração (não representa estatística oficial)',
+      coords: baseCoords,
       isSimulated: true,
     });
   }
-
-  simulatedCityCache.set(cacheKey, records);
-  return records;
-}
+    simulatedCityCache.set(cacheKey, records);
+    return records;
+  }
 
 function getBaseRecordsWithFlags(): CrimeRecord[] {
   return crimeData.map((r) => ({ ...r, isSimulated: true }));
