@@ -422,6 +422,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  position: relative;
+  z-index: 1300;
 }
 
 .topbar-search {
