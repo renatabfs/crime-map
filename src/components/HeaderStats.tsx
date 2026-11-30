@@ -10,10 +10,11 @@ import type {
   OfficialSummaryStats,
   OfficialMunicipalitySummaryStats,
   MetricDisplayMode,
+  CrimeDashboardFilters,
 } from '../types/crime';
 
 interface HeaderStatsProps {
-  filters: any;
+  filters: CrimeDashboardFilters;
 }
 
 export default function HeaderStats({ filters }: HeaderStatsProps) {
@@ -26,6 +27,7 @@ export default function HeaderStats({ filters }: HeaderStatsProps) {
   const [munSummary, setMunSummary] = useState<OfficialMunicipalitySummaryStats | null>(
     null
   );
+  const [loadingMun, setLoadingMun] = useState(false);
 
   useEffect(() => {
     const summary = crimeService.getOfficialIndicatorSummary(
@@ -38,13 +40,21 @@ export default function HeaderStats({ filters }: HeaderStatsProps) {
   useEffect(() => {
     let active = true;
     if (stateUf !== 'all' && municipalityCode !== 'all') {
+      setLoadingMun(true);
       crimeService
         .getOfficialMunicipalitySummary(municipalityCode, indicatorId, metricMode)
         .then((res) => {
-          if (active) setMunSummary(res);
+          if (active) {
+            setMunSummary(res);
+            setLoadingMun(false);
+          }
+        })
+        .catch(() => {
+          if (active) setLoadingMun(false);
         });
     } else {
       setMunSummary(null);
+      setLoadingMun(false);
     }
     return () => {
       active = false;
@@ -72,48 +82,60 @@ export default function HeaderStats({ filters }: HeaderStatsProps) {
   };
 
   const stats = useMemo(() => {
-    if (stateUf !== 'all' && municipalityCode !== 'all' && munSummary?.municipality) {
-      const mun = munSummary.municipality;
-      const ind = munSummary.indicator;
-      const isPopRate = munSummary.comparisonMethod === 'population_per_100k';
+    if (stateUf !== 'all' && municipalityCode !== 'all') {
+      const mun =
+        munSummary?.municipality ??
+        crimeService.getOfficialMunicipalityByCode(municipalityCode);
+      const ind =
+        munSummary?.indicator ??
+        crimeService.getOfficialIndicatorsCatalog().find((c) => c.id === indicatorId) ??
+        null;
+      const isPopRate = ind?.comparisonMethod === 'population_per_100k';
 
-      return [
-        {
-          id: 1,
-          title: `${ind?.label || 'Indicador'} — ${mun.name} (${mun.uf})`,
-          value:
-            munSummary.value !== null
-              ? `${formatNumber(munSummary.value)} ${munSummary.unitLabel}`
-              : 'Indisponível',
-          icon: <AlertTriangle size={28} className="icon-red" />,
-          highlight: true,
-        },
-        {
-          id: 2,
-          title: isPopRate ? 'Taxa municipal / 100 mil hab.' : 'Critério metodológico',
-          value: isPopRate
-            ? munSummary.ratePer100k !== null
-              ? `${formatNumber(munSummary.ratePer100k, 2)}`
-              : 'Indisponível'
-            : 'Volume absoluto',
-          icon: <Activity size={28} className="icon-gray" />,
-        },
-        {
-          id: 3,
-          title: 'População municipal (IBGE 2025)',
-          value: formatNumber(mun.population),
-          icon: <Users size={28} className="icon-gray" />,
-        },
-        {
-          id: 4,
-          title: `Posição em ${mun.uf} (${isPopRate && metricMode === 'rate' ? 'taxa' : 'volume'})`,
-          value:
-            munSummary.stateRankPosition !== null
-              ? `${munSummary.stateRankPosition}º de ${munSummary.stateRankedTotalCount}`
-              : 'Sem posição',
-          icon: <Award size={28} className="icon-green" />,
-        },
-      ];
+      if (mun) {
+        return [
+          {
+            id: 1,
+            title: `${ind?.label || 'Indicador'} — ${mun.name} (${mun.uf})`,
+            value: loadingMun
+              ? 'Carregando...'
+              : munSummary?.value !== null && munSummary?.value !== undefined
+                ? `${formatNumber(munSummary.value)} ${munSummary.unitLabel}`
+                : 'Indisponível',
+            icon: <AlertTriangle size={28} className="icon-red" />,
+            highlight: true,
+          },
+          {
+            id: 2,
+            title: isPopRate ? 'Taxa municipal / 100 mil hab.' : 'Critério metodológico',
+            value: isPopRate
+              ? loadingMun
+                ? 'Carregando...'
+                : munSummary?.ratePer100k !== null && munSummary?.ratePer100k !== undefined
+                  ? `${formatNumber(munSummary.ratePer100k, 2)}`
+                  : 'Indisponível'
+              : 'Volume absoluto',
+            icon: <Activity size={28} className="icon-gray" />,
+          },
+          {
+            id: 3,
+            title: 'População municipal (IBGE 2025)',
+            value: formatNumber(mun.population),
+            icon: <Users size={28} className="icon-gray" />,
+          },
+          {
+            id: 4,
+            title: `Posição em ${mun.uf} (${isPopRate && metricMode === 'rate' ? 'taxa' : 'volume'})`,
+            value: loadingMun
+              ? 'Carregando...'
+              : munSummary?.stateRankPosition !== null &&
+                munSummary?.stateRankPosition !== undefined
+                ? `${munSummary.stateRankPosition}º de ${munSummary.stateRankedTotalCount}`
+                : 'Sem posição',
+            icon: <Award size={28} className="icon-green" />,
+          },
+        ];
+      }
     }
 
     const ind = stateSummary?.indicator;
