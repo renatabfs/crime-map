@@ -7,10 +7,10 @@ import AboutProject from './components/AboutProject';
 import DataSources from './components/DataSources';
 import AnalyticsPage from './components/AnalyticsPage';
 import './App.css';
-// @ts-ignore
 import MapView from './components/MapView';
 import ChartsPanel from './components/ChartsPanel';
 import RecentOccurrences from './components/RecentOccurrences';
+import { DEFAULT_CRIME_FILTERS, type CrimeDashboardFilters } from './types/crime';
 
 function App() {
   const [activeTab, setActiveTab] = useState('home');
@@ -21,19 +21,7 @@ function App() {
     return saved === 'light' ? 'light' : 'dark';
   });
 
-  const defaultFilters = {
-    state: 'all',
-    municipalityCode: 'all',
-    indicatorId: 'homicidio-doloso',
-    metricMode: 'rate' as 'rate' | 'absolute',
-    year: 2025,
-    city: 'all',
-    neighborhood: 'all',
-    period: '2025',
-    crimeType: 'all',
-  };
-
-  const [filters, setFilters] = useState(defaultFilters);
+  const [filters, setFilters] = useState<CrimeDashboardFilters>(DEFAULT_CRIME_FILTERS);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -70,7 +58,7 @@ function App() {
   const handleClearSearch = () => {
     setSearchQuery('');
     setConfirmedSearch(null);
-    setFilters(defaultFilters);
+    setFilters(DEFAULT_CRIME_FILTERS);
     if (activeTab === 'search') {
       setActiveTab('home');
     }
@@ -102,7 +90,6 @@ function App() {
           if (tab !== 'search') {
             setConfirmedSearch(null);
             setSearchQuery('');
-            setFilters(defaultFilters);
           }
         }}
       />
@@ -139,7 +126,7 @@ function App() {
             onBackHome={() => {
               setConfirmedSearch(null);
               setSearchQuery('');
-              setFilters(defaultFilters);
+              setFilters(DEFAULT_CRIME_FILTERS);
               setActiveTab('home');
             }}
           />
