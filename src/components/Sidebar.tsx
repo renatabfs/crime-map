@@ -12,10 +12,11 @@ import {
   X,
 } from 'lucide-react';
 import { crimeService, BRAZIL_STATES } from '../services/crimeService';
+import type { CrimeDashboardFilters, MetricDisplayMode } from '../types/crime';
 
 interface SidebarProps {
-  filters: any;
-  setFilters: (filters: any) => void;
+  filters: CrimeDashboardFilters;
+  setFilters: (filters: CrimeDashboardFilters) => void;
   activeTab: string;
   setActiveTab: (tab: string) => void;
   isOpenMobile?: boolean;
@@ -24,7 +25,7 @@ interface SidebarProps {
 
 export default function Sidebar({ filters, setFilters, activeTab, setActiveTab, isOpenMobile = false,
   onCloseMobile, }: SidebarProps) {
-  const [localFilters, setLocalFilters] = useState(filters);
+  const [localFilters, setLocalFilters] = useState<CrimeDashboardFilters>(filters);
 
   useEffect(() => {
     setLocalFilters(filters);
@@ -62,6 +63,7 @@ export default function Sidebar({ filters, setFilters, activeTab, setActiveTab, 
       setLocalFilters({
         ...localFilters,
         state: value,
+        municipalityCode: 'all',
         city: 'all',
         neighborhood: 'all',
       });
@@ -84,7 +86,8 @@ export default function Sidebar({ filters, setFilters, activeTab, setActiveTab, 
       }
     } else if (name === 'indicatorId') {
       const nextMeta = indicatorsCatalog.find((ind) => ind.id === value);
-      const nextMode =
+      const nextMode:
+        MetricDisplayMode =
         nextMeta?.comparisonMethod === 'population_per_100k'
           ? localFilters.metricMode || 'rate'
           : 'absolute';
