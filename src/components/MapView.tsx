@@ -10,6 +10,7 @@ import type { MunicipalityRankingItem, MetricDisplayMode, CrimeDashboardFilters,
 let cachedBrazilStatesGeoJson: GeoJSON.FeatureCollection | null = null;
 const BRAZIL_STATES_GEOJSON_URL =
   'https://raw.githubusercontent.com/codeforamerica/click_that_hood/master/public/data/brazil-states.geojson';
+const municipalityCoordsCache = new Map<string, [number, number]>();
 
 interface MapViewProps {
   filters: CrimeDashboardFilters;
@@ -73,6 +74,49 @@ export default function MapView({ filters }: MapViewProps) {
   const indicatorId: string = filters.indicatorId || 'homicidio-doloso';
   const metricMode: MetricDisplayMode = filters.metricMode || 'rate';
   const stateUf: string = filters.state || 'all';
+  const municipalityCode: string = filters.municipalityCode || 'all';
+  const [munCoords, setMunCoords] = useState<[number, number] | null>(null);
+
+  useEffect(() => {
+    if (stateUf === 'all' || municipalityCode === 'all') {
+      setMunCoords(null);
+      return;
+    }
+
+    const cached = municipalityCoordsCache.get(municipalityCode);
+    if (cached) {
+      setMunCoords(cached);
+      return;
+    }
+
+    const mun = crimeService.getOfficialMunicipalityByCode(municipalityCode);
+    if (!mun) {
+      setMunCoords(null);
+      return;
+    }
+
+    let active = true;
+    const query = encodeURIComponent(`${mun.name}, ${mun.uf}, Brasil`);
+    fetch(`https://nominatim.openstreetmap.org/search?q=${query}&format=json&limit=1`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data: Array<{ lat: string; lon: string }>) => {
+        if (!active) return;
+        if (data && data.length > 0) {
+          const coords: [number, number] = [Number(data[0].lat), Number(data[0].lon)];
+          municipalityCoordsCache.set(municipalityCode, coords);
+          setMunCoords(coords);
+        } else {
+          setMunCoords(null);
+        }
+      })
+      .catch(() => {
+        if (active) setMunCoords(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [stateUf, municipalityCode]);
 
   const catalog = useMemo(() => crimeService.getOfficialIndicatorsCatalog(), []);
   const currentIndicator = useMemo(
@@ -157,6 +201,12 @@ export default function MapView({ filters }: MapViewProps) {
   };
 
   const { cameraCenter, cameraZoom } = useMemo(() => {
+    if (municipalityCode !== 'all' && munCoords) {
+      return {
+        cameraCenter: munCoords,
+        cameraZoom: 11,
+      };
+    }
     const selectedStateMeta = BRAZIL_STATES.find(
       (s) => s.uf.toLowerCase() === stateUf.toLowerCase()
     );
@@ -172,7 +222,7 @@ export default function MapView({ filters }: MapViewProps) {
       cameraCenter: [-14.235, -51.9253] as [number, number],
       cameraZoom: 4,
     };
-  }, [stateUf]);
+  }, [stateUf, municipalityCode, munCoords]);
 
   const heatPoints: [number, number, number][] = useMemo(() => {
     const validNodes = stateNodes.filter(

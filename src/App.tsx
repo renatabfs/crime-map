@@ -66,9 +66,6 @@ function App() {
 
   const handleSearchInput = (value: string) => {
     setSearchQuery(value);
-    if (!value.trim()) {
-      handleClearSearch();
-    }
   };
 
   return (

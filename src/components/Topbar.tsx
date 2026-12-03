@@ -134,10 +134,16 @@ export default function Topbar({
         return [...matchedStatic, ...matchedMunicipalities].slice(0, 8);
     }, [debouncedQuery, staticSuggestions]);
 
+    const inputRef = useRef<HTMLInputElement>(null);
+
     const handleSelect = (item: SearchSelection) => {
-        setSearchQuery(item.label);
+        const isDirectFilter = Boolean(
+            item.stateUf || item.municipalityCode || item.indicatorId
+        );
+        setSearchQuery(isDirectFilter ? '' : item.label);
         setIsOpen(false);
         setHighlightedIndex(-1);
+        inputRef.current?.blur();
         onConfirmSearch(item);
     };
 
@@ -196,6 +202,7 @@ export default function Topbar({
                     <div className="topbar-search">
                         <Search size={18} className="search-icon" />
                         <input
+                            ref={inputRef}
                             type="text"
                             placeholder="Buscar por estado (UF), município (IBGE) ou indicador..."
                             value={searchQuery}
