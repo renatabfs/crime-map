@@ -2158,3 +2158,7 @@ body {
 .leaflet-interactive:focus {
   outline: none;
 }
+
+.leaflet-overlay-pane {
+  mix-blend-mode: lighten;
+}

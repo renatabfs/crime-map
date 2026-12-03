@@ -380,7 +380,9 @@ export default function MapView({ filters }: MapViewProps) {
                         ? 0.35
                         : mapMode === 'satellite'
                           ? 0.58
-                          : 0.82,
+                          : isSelected
+                            ? 0.28
+                            : 0.78,
                   color: isSelected ? '#ffffff' : 'rgba(255, 255, 255, 0.24)',
                   weight: isSelected ? 2.4 : 1,
                 };
@@ -435,7 +437,9 @@ export default function MapView({ filters }: MapViewProps) {
                           ? 0.35
                           : mapMode === 'satellite'
                             ? 0.58
-                            : 0.82,
+                            : isSelected
+                              ? 0.28
+                              : 0.78,
                     });
                   },
                   click: () => {
